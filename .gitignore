@@ -1,0 +1,10 @@
+# Data are CC BY-NC-ND 4.0 (Cortical Labs): never commit raw or processed data.
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+*.part
