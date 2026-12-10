@@ -37,3 +37,15 @@ analysis:
 	$(PY) -m dishbench.silicon
 	$(PY) -m dishbench.energy
 	$(PY) -m dishbench.fig_silicon
+
+# Robustness checks and silicon sensitivity (~40 minutes on 4 cores).
+.PHONY: robustness site
+robustness:
+	$(PY) -m dishbench.robustness
+	$(PY) -m dishbench.fig_robustness
+	$(PY) -m dishbench.silicon_robust
+	$(PY) -m dishbench.fig_silicon_robust
+
+# Rebuild the GitHub Pages article in docs/ from the results.
+site:
+	$(PY) scripts/build_site.py

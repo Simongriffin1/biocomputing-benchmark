@@ -1,5 +1,7 @@
 # What does a dish of neurons actually compute?
 
+**Read the article: https://simongriffin1.github.io/biocomputing-benchmark/**
+
 A benchmark of living neurons as a computer, built from public recordings.
 
 ## The question
@@ -32,7 +34,9 @@ git clone <this repo> && cd biocomputing-benchmark
 python3 -m pip install -r requirements.txt
 make data      # downloads ~540 MB from OSF, checks sizes and checksums
 make process   # builds data/processed (~150 MB, ~1-2 minutes)
-make analysis  # all figures and statistics (~10 minutes)
+make analysis  # main figures and statistics (~10 minutes)
+make robustness # robustness checks and silicon sensitivity (~30 minutes)
+make site      # rebuild the article in docs/ from the results
 ```
 
 `make test-pipeline` runs a five-session version for a quick check.
@@ -45,7 +49,9 @@ data/processed/    sessions.csv, rallies.csv, spikes/<session>.npz (not committe
 src/dishbench/     download, processing and analysis code
 notebooks/         one notebook per analysis step
 figures/           figures used in the write-up
-writeup/           project page and two-page memo
+writeup/           project page, findings log and two-page memo
+docs/              GitHub Pages article (built by scripts/build_site.py)
+scripts/           site build script
 ```
 
 ## A note on safety

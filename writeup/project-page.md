@@ -77,7 +77,7 @@ The neurons' metabolism alone costs 160 to 5 million times more per decision tha
 
 On this task, with this data, the biology loses on performance, on energy and on reliability. It does have one thing silicon does not: nobody wrote a learning algorithm for it, and it still shifted its activity and its play within minutes.
 
-The bottleneck is input and output, not the neurons. The dish carries a few hundred bits per second of activity, but the game writes the ball's position in through 8 electrodes and reads out a single up-or-down choice from two fixed regions. Almost everything happening in the dish never reaches the paddle. The second bottleneck is energy overhead: keeping the cells alive costs roughly ten thousand to two million times more than the neurons themselves use.
+The likely bottleneck is the interface, not the neurons. The activity spans about 30 independent dimensions and a few hundred bits per second, but the paddle reads one fixed, untrained direction in that space: the difference between two electrode regions chosen in advance. Silicon learners learn their readout; the culture has to reshape itself to suit an arbitrary one. The second bottleneck is energy overhead: keeping the cells alive costs roughly ten thousand to two million times more than the neurons themselves use.
 
 ## What I would do next
 

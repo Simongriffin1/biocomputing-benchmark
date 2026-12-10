@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a dish of neurons computes: a quantitative reanalysis of the DishBrain recordings</title>
+<meta name="description" content="A reanalysis of the public DishBrain recordings: information content, learning against rigorous nulls, and energy per decision against matched silicon learners.">
+<meta name="author" content="Simon Griffin">
+<style>
+:root { --text:#1b1b1b; --muted:#5f5f5f; --rule:#e3e3e3; --accent:#1f5fae; --panel:#f6f7f9; --bg:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --text:#e9e9e9; --muted:#a6a6a6; --rule:#333; --accent:#7fb0ef; --panel:#1d2026; --bg:#121316; } figure img { background:#fff; border-radius:4px; } }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin:0; color:var(--text); background:var(--bg); font-family: Georgia, "Times New Roman", serif; font-size:18px; line-height:1.6; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 48px 22px 80px; }
+.kicker { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600; }
+h1 { font-size: 38px; line-height:1.15; margin: 10px 0 14px; font-weight: 700; }
+.byline { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size:14px; color:var(--muted); margin-bottom: 26px; }
+.byline a { color: var(--muted); }
+.abstract { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 16.5px; line-height:1.55; font-weight: 600; border-top: 3px solid var(--text); border-bottom: 1px solid var(--rule); padding: 16px 0 18px; margin-bottom: 26px; }
+.keyfig { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 30px; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+.keyfig div { background: var(--panel); padding: 12px 12px 10px; border-radius: 6px; }
+.keyfig b { display:block; font-size: 24px; line-height:1.1; }
+.keyfig span { font-size: 12.5px; color: var(--muted); line-height:1.35; display:block; margin-top:4px; }
+@media (max-width: 640px) { .keyfig { grid-template-columns: repeat(2, 1fr); } h1 { font-size: 30px; } }
+h2 { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 22px; margin: 44px 0 10px; }
+h3 { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 17px; margin: 30px 0 6px; }
+p { margin: 0 0 16px; }
+a { color: var(--accent); }
+sup a { text-decoration:none; font-size: 12px; }
+figure { margin: 30px -120px; }
+@media (max-width: 1020px) { figure { margin: 30px 0; } }
+figure img, figure svg { width: 100%; height: auto; display:block; }
+figcaption { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13.5px; line-height: 1.5; color: var(--muted); margin: 10px 120px 0; }
+@media (max-width: 1020px) { figcaption { margin: 10px 0 0; } }
+figcaption b { color: var(--text); }
+table { width: 100%; border-collapse: collapse; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13.5px; margin: 10px 0 8px; }
+th, td { text-align:left; padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); border-bottom: 2px solid var(--text); }
+td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tcap { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13.5px; color: var(--muted); }
+.box { background: var(--panel); border-radius: 6px; padding: 14px 18px; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 15px; margin: 18px 0; }
+.box ul { margin: 6px 0 0 18px; padding: 0; } .box li { margin-bottom: 5px; }
+.methods, .refs { font-size: 15.5px; }
+.refs ol { padding-left: 22px; } .refs li { margin-bottom: 6px; }
+code, pre { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 13.5px; }
+pre { background: var(--panel); padding: 12px 14px; border-radius: 6px; overflow-x: auto; line-height: 1.45; }
+.tag { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 1px 6px; border-radius: 3px; background: var(--panel); color: var(--muted); }
+footer { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); margin-top: 50px; padding-top: 16px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<div class="kicker">Analysis · Biological computing</div>
+<h1>What a dish of neurons computes: a quantitative reanalysis of the DishBrain recordings</h1>
+<div class="byline">Simon Griffin · December 2026 · <a href="https://github.com/Simongriffin1/biocomputing-benchmark">Code and reproduction</a> · <a href="griffin-biocomputing-memo.pdf">Two-page memo (PDF)</a></div>
+
+<div class="abstract">
+Living neurons grown on electrode arrays are now marketed as computers, on the premise that biological tissue learns quickly and computes with little energy. I tested that premise on the only public dataset in which cultured neurons perform a closed-loop task: 588 recordings of mouse and human cortical cultures playing a simplified Pong (DishBrain). Population activity is sparse and nearly independent (93 to 96 percent of possible dimensions used) and reorganizes during play, with twice the network bursting and twice the shared information of rest. Cultures do improve within a session, and the gain survives within-session shuffles, a no-cell control and a correction for regression to the mean (excess gain %%RTM_HCC%% hits per rally for human and %%RTM_MCC%% for mouse cultures). Cells that move the paddle without game input show no excess gain, so game feedback, not elapsed time, drives the effect. But the gain is modest, shows no sign of carrying over across days, and is not predicted by any neural change I measured. On a matched game with the same coarse input and the same 68-rally budget, a 12-operation lookup-table learner plays 4 to 5 times better at default settings, and still outperforms the cultures under every court calibration and all 24 learner settings tested (worst case 1.5 times); its arithmetic costs 160 to 5 million times less energy per decision than the cultures' own metabolism. The limiting factor appears to be the fixed, untrained interface between tissue and task rather than the tissue itself.
+</div>
+
+<div class="keyfig">
+  <div><b>+%%HB_HCC%%</b><span>late hits per rally over an empty chip, human cultures (95% CI %%HB_HCC_CI%%)</span></div>
+  <div><b>0</b><span>excess gain for cells moving the paddle without game input</span></div>
+  <div><b>4 to 5x</b><span>better play by a 32-state lookup table on the same 68 rallies</span></div>
+  <div><b>160x to 5Mx</b><span>more energy per decision for neurons' metabolism than the table's arithmetic</span></div>
+</div>
+
+<h2>Introduction</h2>
+<p>In 2022, Kagan and colleagues reported that cortical neurons grown on a high-density multi-electrode array improved at a simplified game of Pong within twenty minutes when the game state was delivered as electrical stimulation and the cells' activity moved the paddle<sup><a href="#r1">1</a></sup>. The result helped launch a commercial field: Cortical Labs now sells a culture-based computer at about $35,000 per unit<sup><a href="#r9">9</a></sup>, FinalSpark offers remote access to brain organoids<sup><a href="#r7">7</a></sup>, and the "organoid intelligence" agenda argues that biological substrates could be far more energy efficient than silicon<sup><a href="#r5">5</a></sup>. These claims rest largely on whole-brain comparisons, such as the human brain's roughly 20 W against a supercomputer's megawatts<sup><a href="#r5">5</a></sup>. To my knowledge no published work measures what a culture computes, how reliably it learns, and what each of its decisions costs, side by side with the smallest silicon system doing the same job.</p>
+<p>The DishBrain authors made their recordings public<sup><a href="#r1">1</a></sup>. I used them to ask four questions. How much information does the activity of a cultured network carry? Does performance change during play, and is that change larger than chance, time and regression to the mean would produce? What does one game decision cost in energy compared with matched silicon learners? And where, given the answers, is the bottleneck?</p>
+<p>I first intended to use a developmental dataset of rat cortical cultures from the Potter lab<sup><a href="#r2">2</a></sup>, but that archive is no longer online. The DishBrain data are the better test, because they are the only public culture recordings with a task.</p>
+
+<figure>
+<svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, Helvetica Neue, Arial, sans-serif" role="img" aria-label="Schematic of the DishBrain closed loop and the matched silicon loop">
+  <rect x="0" y="0" width="1000" height="300" fill="#ffffff"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47230"/></marker>
+  </defs>
+  <text x="20" y="26" font-size="15" font-weight="700" fill="#1b1b1b">Biological loop (DishBrain, measured)</text>
+  <rect x="20" y="42" width="150" height="96" rx="8" fill="#eef4fc" stroke="#257de0"/>
+  <text x="95" y="72" font-size="13" text-anchor="middle" fill="#1b1b1b">Pong game</text>
+  <text x="95" y="92" font-size="11" text-anchor="middle" fill="#5f5f5f">10 ms updates</text>
+  <text x="95" y="109" font-size="11" text-anchor="middle" fill="#5f5f5f">ball height, distance</text>
+  <path d="M172 80 H368" stroke="#257de0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="270" y="70" font-size="10.5" text-anchor="middle" fill="#5f5f5f">8 stimulation electrodes</text>
+  <text x="270" y="97" font-size="10.5" text-anchor="middle" fill="#5f5f5f">place code, 4 to 40 Hz rate</text>
+  <rect x="370" y="42" width="240" height="96" rx="8" fill="#eef4fc" stroke="#257de0"/>
+  <text x="490" y="66" font-size="13" text-anchor="middle" fill="#1b1b1b">Culture on 1,024-channel MEA</text>
+  <text x="490" y="86" font-size="11" text-anchor="middle" fill="#5f5f5f">0.8 to 1 million cells plated</text>
+  <text x="490" y="103" font-size="11" text-anchor="middle" fill="#5f5f5f">~77 active channels, ~30 of 32 dims</text>
+  <text x="490" y="120" font-size="11" text-anchor="middle" fill="#5f5f5f">no designed learning rule</text>
+  <path d="M612 80 H728" stroke="#257de0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="670" y="70" font-size="10.5" text-anchor="middle" fill="#5f5f5f">fixed readout</text>
+  <text x="670" y="97" font-size="10.5" text-anchor="middle" fill="#5f5f5f">2 regions, untrained</text>
+  <rect x="730" y="42" width="110" height="96" rx="8" fill="#eef4fc" stroke="#257de0"/>
+  <text x="785" y="86" font-size="13" text-anchor="middle" fill="#1b1b1b">Paddle</text>
+  <text x="785" y="104" font-size="11" text-anchor="middle" fill="#5f5f5f">hit or miss</text>
+  <path d="M785 140 V162 H95 V142" stroke="#257de0" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <text x="440" y="178" font-size="10.5" text-anchor="middle" fill="#5f5f5f">feedback: predictable 100 Hz burst on hit; unpredictable 5 Hz stimulation for 4 s on miss</text>
+  <text x="855" y="74" font-size="12.5" font-weight="600" fill="#1b1b1b">~0.9 hits/rally</text>
+  <text x="855" y="92" font-size="11" fill="#5f5f5f">after 5 to 20 min</text>
+  <text x="855" y="110" font-size="11" fill="#5f5f5f">1e-7 to 2e-5 J</text>
+  <text x="855" y="126" font-size="11" fill="#5f5f5f">per decision</text>
+  <text x="20" y="212" font-size="15" font-weight="700" fill="#1b1b1b">Silicon loop (this work, simulated)</text>
+  <rect x="20" y="226" width="150" height="62" rx="8" fill="#fdf1ea" stroke="#f47230"/>
+  <text x="95" y="252" font-size="13" text-anchor="middle" fill="#1b1b1b">Matched Pong</text>
+  <text x="95" y="270" font-size="11" text-anchor="middle" fill="#5f5f5f">calibrated to chance</text>
+  <path d="M172 257 H368" stroke="#f47230" stroke-width="2" marker-end="url(#b)"/>
+  <text x="270" y="248" font-size="10.5" text-anchor="middle" fill="#5f5f5f">same 8 x 4 coarse input</text>
+  <rect x="370" y="226" width="240" height="62" rx="8" fill="#fdf1ea" stroke="#f47230"/>
+  <text x="490" y="252" font-size="13" text-anchor="middle" fill="#1b1b1b">32-state lookup table</text>
+  <text x="490" y="270" font-size="11" text-anchor="middle" fill="#5f5f5f">12 operations per decision</text>
+  <path d="M612 257 H728" stroke="#f47230" stroke-width="2" marker-end="url(#b)"/>
+  <text x="670" y="248" font-size="10.5" text-anchor="middle" fill="#5f5f5f">learned readout</text>
+  <rect x="730" y="226" width="110" height="62" rx="8" fill="#fdf1ea" stroke="#f47230"/>
+  <text x="785" y="262" font-size="13" text-anchor="middle" fill="#1b1b1b">Paddle</text>
+  <text x="855" y="246" font-size="12.5" font-weight="600" fill="#1b1b1b">~4.4 hits/rally</text>
+  <text x="855" y="264" font-size="11" fill="#5f5f5f">within 18 rallies</text>
+  <text x="855" y="280" font-size="11" fill="#5f5f5f">4e-12 to 8e-10 J</text>
+  <text x="855" y="296" font-size="11" fill="#5f5f5f">per decision</text>
+</svg>
+<figcaption><b>Fig. 1 | Two ways to play the same game.</b> Top: the DishBrain loop as described by Kagan et al.<sup><a href="#r1">1</a></sup>, with the values measured here. Bottom: the matched silicon loop used for comparison, which receives the same coarse information but learns its own mapping from state to action. Energy ranges are per 10 ms decision (Table 1).</figcaption>
+</figure>
+
+<h2>Results</h2>
+
+<h3>Cultured networks are sparse, high-dimensional and reorganize during play</h3>
+<p>Across 588 recordings (355 gameplay, 233 rest; 33 chips), a median of 77 of 1,024 channels fired at 0.1 Hz or more, at 0.4 to 0.6 Hz each. On 50 ms bins, the 32 most active channels were close to independent: mean pairwise correlation above a circular-shift surrogate was 0.006 at rest, and the participation ratio reached 96 percent of its maximum (Fig. 2). Play changed this consistently. Compared with rest on the same chip and day (114 pairs, 30 chips), gameplay raised network bursts from 5.0 to 11.1 per minute and excess synchrony from 0.006 to 0.025 (higher on 27 of 30 chips for both; chip-level Wilcoxon p &lt; 10<sup>-5</sup>), lowered dimensionality slightly (0.96 to 0.93 of maximum) and lowered the mean firing rate (0.55 to 0.44 Hz). Within a gameplay session, bursting declined modestly from %%DRIFT_G0%% to %%DRIFT_G3%% per minute between the first and last five minutes (p = %%DRIFT_GP%%, %%DRIFT_GN%% sessions). Because gameplay adds sensory stimulation, part of each difference is a stimulus response.</p>
+<figure><img src="figures/01_activity.png" alt="Gameplay vs rest activity metrics"><figcaption><b>Fig. 2 | Activity during gameplay and rest on the same chip and day.</b> Lines join paired chip-days, black lines are medians. Synchrony is the mean pairwise correlation of binned counts minus that of a per-channel circular-shift surrogate. Dimensionality is the participation ratio of the 32 most active channels divided by 32.</figcaption></figure>
+
+<h3>Population information is abundant but weakly shared</h3>
+<p>Treating the 10 most active channels as a 10-bit word every 50 ms, cultures produced 89 bits/s of state entropy at rest and 76 bits/s during play (Miller-Madow corrected; lower in play on 30 of 32 chips). Across all active channels the upper bound is roughly 230 to 280 bits/s. Play made activity quieter and more coordinated: silent windows rose from 31 to 46 percent and multi-information, the part of the entropy shared across channels, doubled from 0.035 to 0.078 bits per bin (22 of 32 chips; p = 0.02), well above a surrogate floor of 0.007 to 0.012 (Fig. 3). Shared information remains only about 2 percent of the total. Stimulus-response information could not be computed because the public files do not include stimulation times.</p>
+<figure><img src="figures/02_information.png" alt="Information measures"><figcaption><b>Fig. 3 | Entropy and shared information of population states.</b> Chip means, paired by condition. Dashed lines are medians of the circular-shift surrogate.</figcaption></figure>
+
+<h3>Game feedback, not elapsed time, produces a modest gain</h3>
+<p>From the authors' table of 34,046 rallies, hits per rally rose between the first 5 minutes and the remaining 15 from 0.63 to 0.96 in human cultures (9 chips, 138 sessions) and from 0.64 to 0.88 in mouse cultures (6 chips, 101 sessions). Shuffling rally order within each session 2,000 times never produced gains this large (p &lt; 0.001), and the no-cell control did not improve (Fig. 4). The gain is robust to where the early window ends (3, 5 or 7 minutes; Fig. 5a), although by a 10-minute split the human-culture gain is no longer distinguishable from shuffled order, indicating that most of the change occurs in the first several minutes.</p>
+<p>Two features of the data call for a stricter test. Cultures begin below the no-cell control (0.63 versus 0.80 hits per rally), and in the no-cell control the late-minus-early change is almost perfectly predicted by the early score (slope %%CTL_SLOPE%%), the signature of regression to the mean. Fitting that relation on no-cell sessions and applying it to each culture session, the expected gain from regression alone is about 0.11 to 0.12 hits per rally. The excess gain is %%RTM_HCC%% (95% CI %%RTM_HCC_CI%%) for human and %%RTM_MCC%% (%%RTM_MCC_CI%%) for mouse cultures. For cells that move the paddle without receiving game input, the excess is %%RTM_RST%% (%%RTM_RST_CI%%): their apparent improvement is fully explained by regression to the mean (Fig. 5b). A hierarchical bootstrap over chips and sessions gives the same picture for late-period play relative to the empty chip: %%HB_HCC%% (%%HB_HCC_CI%%) for human, %%HB_MCC%% (%%HB_MCC_CI%%) for mouse and %%HB_RST%% (%%HB_RST_CI%%) for the no-input cells (Fig. 5c).</p>
+<figure><img src="figures/03_learning.png" alt="Learning curves"><figcaption><b>Fig. 4 | Performance over the session.</b> Left: hits per rally in 2-minute bins, chip means with 95% bootstrap bands. Right: late-minus-early change against the within-session order-shuffle null (grey, mean ± 2 SD).</figcaption></figure>
+<figure><img src="figures/05_robustness.png" alt="Robustness"><figcaption><b>Fig. 5 | The gain is real, specific to game feedback, and unexplained by neural measures.</b> <b>a</b>, Gain as a function of the early-window boundary; rings mark p &lt; 0.05 against 1,000 within-session shuffles. <b>b</b>, Observed gain (colour) against the gain predicted from each session's early score by the no-cell regression (grey); error bars, 95% CI of the excess. <b>c</b>, Late-period hits per rally minus the no-cell control, hierarchical bootstrap. <b>d</b>, Per chip-day, the gameplay-minus-rest change in bursting against that day's game gain.</figcaption></figure>
+
+<h3>The gain does not persist and is not predicted by neural change</h3>
+<p>For the 11 culture chips recorded on three or more days, early-session performance did not rise across days (median Spearman rho %%DAYS_RHO%%, %%DAYS_POS%% of 11 chips positive, p = %%DAYS_P%%), so the within-session gain does not appear to be retained. None of the neural changes that distinguish play from rest (bursting, excess synchrony, multi-information, firing rate) predicted the same day's game gain or late performance across 59 chip-days from 15 chips (all |rho| &lt; 0.28; all within-chip permutation p &gt; 0.6; Fig. 5d). The reorganization of activity during play is real, but in these data it is not the mechanism that tracks performance. One caveat limits this test: recordings and game logs can be matched only by chip and day, not by session.</p>
+
+<h3>Minimal silicon learners outperform cultures on a matched task</h3>
+<p>The DishBrain game code and court dimensions are not public, so I built a Pong with the same structure: 10 ms updates, the same coarse input the cultures received (ball height relative to the paddle in 8 bins, distance in 4 bins), reward on hits, penalty on misses, and the same 68-rally budget per session. Its single free parameter, paddle size, was set so that a randomly moving paddle matches the no-cell control (0.75 versus 0.76 hits per rally); the resulting ace rate, which was not fitted, matched as well (0.58 versus 0.55). On this game a 32-state tabular Q-learner reached 4.6 hits per rally within the first 18 rallies and a 64-unit echo-state reservoir with a learned linear readout reached 2.5 by the late period, against about 0.9 for the cultures (Fig. 6). A three-operation rule that moves toward the ball never missed.</p>
+<p>The comparison does not hinge on calibration or tuning. Across paddle sizes giving a random paddle 0.5 to 1.0 hits per rally, the Q-table outperformed a random paddle by %%PAD_Q_MIN%% to %%PAD_Q_MAX%% times and the reservoir by %%PAD_R_MIN%% to %%PAD_R_MAX%% times, against %%CULT_RATIO%% times for the best cultures (Fig. 7b). Across 24 Q-table settings, including deliberately poor learning rates and exploration, the worst setting (%%WORST_SET%%) still reached %%WORST_LATE%% hits per rally in the late period, about 1.5 times the best culture group, and the median setting reached 6.6 (Fig. 7c).</p>
+<figure><img src="figures/04_silicon.png" alt="Silicon comparison and energy"><figcaption><b>Fig. 6 | Performance and energy on a matched task.</b> Left: hits per rally in the first 18 rallies (open) and rallies 19 to 68 (filled). Right: energy per 10 ms decision as ranges from published inputs (Table 1); silicon values are arithmetic only.</figcaption></figure>
+<figure><img src="figures/06_silicon_robust.png" alt="Silicon robustness"><figcaption><b>Fig. 7 | The silicon advantage holds across calibrations and settings.</b> <b>a</b>, Hits per rally by rally number for simulated players (circles) and cultures (squares). <b>b</b>, Late performance relative to a random paddle as the court is recalibrated; squares mark the measured cultures relative to the no-cell control. <b>c</b>, Q-table late (fill) and early (outline) performance across 24 hyperparameter settings; vertical lines mark the cultures and the no-cell control.</figcaption></figure>
+
+<h3>Energy per decision</h3>
+<p>No study has measured a culture's energy use while it computes, so Table 1 bounds it from published inputs, with assumptions labelled. Counting only the neurons' metabolism, a decision costs 1e-7 to 2e-5 J, 160 to 5 million times the Q-table's arithmetic and overlapping the reservoir's. Life support dominates the biological system: using the only published power figure for a commercial unit, about 0.3 J per decision, ten thousand to two million times the neurons' own cost.</p>
+<table>
+<tr><th>System</th><th>J per decision</th><th>Inputs</th></tr>
+<tr><td>Culture, neuronal metabolism</td><td class="num">1e-7 to 2e-5</td><td>0.8 to 1.0 million cells plated<sup><a href="#r1">1</a></sup>; 10 to 100% surviving as neurons <span class="tag">assumption</span>; 1.7e-10 W (signalling, 4 Hz<sup><a href="#r10">10</a>,<a href="#r11">11</a></sup>) to 2e-9 W (total, human<sup><a href="#r12">12</a></sup>) per neuron</td></tr>
+<tr><td>Culture, whole system</td><td class="num">about 0.3</td><td>850 to 1,000 W per 30-unit CL1 rack<sup><a href="#r9">9</a></sup>; DishBrain hardware assumed comparable <span class="tag">assumption</span></td></tr>
+<tr><td>64-unit reservoir, arithmetic</td><td class="num">7e-9 to 1.4e-6</td><td>~20,000 operations per step (counted); 0.35 pJ (H100 peak<sup><a href="#r14">14</a></sup>) to 70 pJ (simple 45 nm core<sup><a href="#r13">13</a></sup>) per operation</td></tr>
+<tr><td>Q-table, arithmetic</td><td class="num">4e-12 to 8e-10</td><td>12 operations per step (counted); same per-operation range</td></tr>
+</table>
+<p class="tcap"><b>Table 1 | Energy per 10 ms game decision.</b> Silicon figures exclude memory, idle and system power and are therefore floors. The biological range covers the whole culture, most of which is not engaged by the task. All inputs are in <code>src/dishbench/energy.py</code>.</p>
+
+<h2>Discussion</h2>
+<p>The DishBrain cultures do something real. Without any designed learning rule, a dish of cortical cells reorganizes its activity when coupled to a game and plays measurably better after a few minutes, and the effect depends on game feedback, since cells that move the paddle without input show no excess gain once regression to the mean is accounted for. That specificity is the strongest result in this reanalysis and it supports the original paper's central claim.</p>
+<p>As a computer, however, the culture loses on every axis measured here. It plays 4 to 5 times worse than a 12-operation table learner given the same information and the same number of attempts, the gain shows no sign of carrying over across days, and each decision costs more energy in neuronal metabolism alone than the table's arithmetic by two to six orders of magnitude, before life support multiplies the bill by another four to six.</p>
+<p>The likely bottleneck is the interface. The culture's activity spans nearly as many independent dimensions as it has active channels and carries hundreds of bits per second of state entropy, yet the paddle reads a single fixed direction in that space, the difference between two electrode regions chosen in advance. The silicon learners succeed because they learn their readout; the culture must instead reshape its own activity to suit an arbitrary, untrained decoder, using only 8 input electrodes. The absence of any link between neural reorganization and game gain is consistent with this view: the network changes, but most of the change is invisible to the decoder.</p>
+<div class="box"><b>The experiment that would settle it.</b> Run the same closed-loop game while:
+<ul>
+<li>logging every stimulation pulse, so stimulus-response information can be measured directly;</li>
+<li>training a readout on all 1,024 channels, to test whether the interface rather than the tissue limits play;</li>
+<li>measuring oxygen consumption during play and rest, to replace the energy range with a measurement;</li>
+<li>repeating across days, to test retention.</li>
+</ul>
+If a learned full-array readout lifts culture performance toward the table learner's at the low end of the metabolic range, biological computing has a quantitative case. If not, the dish is a valuable model of plasticity but not a competitive computer.</div>
+
+<h3>Limitations</h3>
+<p>Recordings link to game logs by chip and day only, which weakens the neural-behavioural test. No stimulation times are public. Each culture group rests on 6 to 9 chips. The silicon game is calibrated to DishBrain's chance level and ace rate, not copied from its geometry, and rallies were capped at 20 hits. Silicon energy is an arithmetic floor; biological energy is a range from published estimates plus one assumption about neuron survival.</p>
+
+<h2 id="methods">Methods</h2>
+<div class="methods">
+<p><b>Data.</b> Spike trains (<code>spike_trains_all.pkl</code>, <code>spike_trains_all_rest.pkl</code>) and the rally table (<code>in_vitro_cells_sentience_main_df.csv</code>) were downloaded from OSF project 5u6qv<sup><a href="#r1">1</a></sup> (CC BY-NC-ND 4.0) and checked against OSF's SHA-256 hashes. Spike times are MaxOne sample indices at 20 kHz on up to 1,024 readout channels. Group labels follow the authors' notebook (MCC mouse, HCC human, CTL no cells, IS simulated spikes, RST rest). The pickles were loaded with an allowlist unpickler that refuses any class outside pandas and numpy. The data are not redistributed.</p>
+<p><b>Activity.</b> Spikes were binned at 50 ms, the bin used by Habibollahi et al.<sup><a href="#r3">3</a></sup>. Channels at 0.1 Hz or more were called active. A surrogate was made by circularly shifting each channel's binned train by an independent random offset, preserving rates and autocorrelation while destroying co-firing. A bin was a burst bin when the number of distinct co-active channels exceeded the surrogate's 99.9th percentile; bursts are runs of burst bins. Synchrony is the mean off-diagonal correlation among the 32 most active channels minus the same in the surrogate. Dimensionality is the participation ratio (sum of eigenvalues squared over sum of squared eigenvalues) of their correlation matrix. Gameplay and rest were compared by chip-day, then by chip (Wilcoxon signed-rank).</p>
+<p><b>Information.</b> The 10 most active channels were binarized per 50 ms bin into 10-bit words. Entropy used the plug-in estimator with Miller-Madow correction. Multi-information is the sum of single-channel entropies minus word entropy, also computed on the surrogate.</p>
+<p><b>Learning.</b> Early and late are rallies ending before and after 5 minutes (sensitivity: 3, 7, 10). Nulls: (i) rally order shuffled within each session, 2,000 (main) or 1,000 (sensitivity) times, aggregated identically to the data, one-sided; (ii) group comparisons on chip means (Mann-Whitney). Regression to the mean: late-minus-early regressed on early score across no-cell sessions; the fitted line gives each culture session an expected change; excess change was averaged per chip and bootstrapped over chips (5,000). Hierarchical bootstrap: resample chips, then sessions within chips, 5,000 times. Across days: per chip with three or more recording days, Spearman correlation of day index with mean early and late performance. Neural-behavioural link: chip-day differences (gameplay minus rest) in bursting, synchrony, multi-information and rate against that day's mean gain and late performance in culture sessions; significance by permuting neural values among days within each chip (1,000) and by chip-level correlation.</p>
+<p><b>Silicon.</b> A 1 x 1 court; ball speed 0.012 per 10 ms step with serve angle within ±60 degrees; paddle speed 0.02 per step; paddle height set by bisection so a random-walk paddle scores the no-cell control's 0.76 hits per rally (height 0.42). Observation: ball height relative to the paddle in 8 bins and distance in 4 bins (32 states). Reward +1 per hit, -1 per miss. Players: random walk; tracker; tabular Q-learning (learning rate 0.2, exploration 0.1, discount 0.98 by default); echo-state network (64 units, spectral radius 0.9, leak 0.5) with a semi-gradient linear Q readout. 200 runs per player for the main comparison, rallies capped at 20 hits. Operation counts are multiply-adds per step for lookup, action selection and update.</p>
+<p><b>Energy.</b> One decision is one 10 ms update<sup><a href="#r1">1</a></sup>. Biological metabolism: neurons times per-neuron power, divided by 100 decisions per second, with per-neuron power from 2.85e9 ATP per second at 4 Hz<sup><a href="#r11">11</a></sup> at 36 kJ/mol ATP<sup><a href="#r10">10</a></sup> (1.7e-10 W) to 2e-9 W<sup><a href="#r12">12</a></sup>. Silicon: counted operations times 0.35 pJ (700 W over 1,979 TFLOPS, H100 FP16 with sparsity<sup><a href="#r14">14</a></sup>) to 70 pJ (energy per instruction on a simple 45 nm processor<sup><a href="#r13">13</a></sup>).</p>
+</div>
+
+<h2>Data and code availability</h2>
+<p>All code, figures and statistics: <a href="https://github.com/Simongriffin1/biocomputing-benchmark">github.com/Simongriffin1/biocomputing-benchmark</a>. Data: <a href="https://doi.org/10.17605/osf.io/5u6qv">doi.org/10.17605/osf.io/5u6qv</a>, downloaded by the pipeline. To reproduce every number and figure from a fresh clone (Python 3.11+, about 1 GB of disk, about 40 minutes):</p>
+<pre>git clone https://github.com/Simongriffin1/biocomputing-benchmark
+cd biocomputing-benchmark
+python3 -m pip install -r requirements.txt
+make data process analysis robustness</pre>
+
+<h2 id="refs">References</h2>
+<div class="refs"><ol>
+<li id="r1">Kagan, B. J. et al. In vitro neurons learn and exhibit sentience when embodied in a simulated game-world. <i>Neuron</i> (2022). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9747182">PMC9747182</a>. Data: <a href="https://doi.org/10.17605/osf.io/5u6qv">OSF 5u6qv</a>.</li>
+<li id="r2">Wagenaar, D. A., Pine, J. &amp; Potter, S. M. An extremely rich repertoire of bursting patterns during the development of cortical cultures. <i>BMC Neurosci.</i> 7, 11 (2006). <a href="https://link.springer.com/content/pdf/10.1186/1471-2202-7-11.pdf">Link</a>.</li>
+<li id="r3">Habibollahi, F. et al. Critical dynamics arise during structured information presentation within embodied in vitro neuronal networks. <i>Nat. Commun.</i> 14, 5287 (2023). <a href="https://www.nature.com/articles/s41467-023-41020-3">Link</a>.</li>
+<li id="r4">Khajehnejad, M. et al. Dynamic network plasticity and sample efficiency in biological neural cultures: a comparative study with deep reinforcement learning. <i>Cyborg Bionic Syst.</i> 6, 0336 (2025). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12320521/">PMC12320521</a>.</li>
+<li id="r5">Smirnova, L. et al. Organoid intelligence (OI): the new frontier in biocomputing and intelligence-in-a-dish. <i>Front. Sci.</i> (2023), 10.3389/fsci.2023.1017235. <a href="https://www.frontiersin.org/articles/10.3389/fsci.2023.1017235/pdf">Link</a>.</li>
+<li id="r6">Cai, H. et al. Brain organoid reservoir computing for artificial intelligence. <i>Nat. Electron.</i> 6, 1032-1039 (2023). <a href="https://www.nature.com/articles/s41928-023-01069-w">Link</a>.</li>
+<li id="r7">Jordan, F. D. et al. Open and remotely accessible Neuroplatform for research in wetware computing. <i>Front. Artif. Intell.</i> 7 (2024). <a href="https://www.frontiersin.org/journals/artificial-intelligence/articles/10.3389/frai.2024.1376042/full">Link</a>.</li>
+<li id="r8">Talavera, Y. &amp; Ulmann, B. Brain organoid computing: an overview. arXiv:2503.19770 (2025). <a href="https://arxiv.org/html/2503.19770v2">Link</a>.</li>
+<li id="r9">Cuthrell, S. Human brain cells on a chip for sale. <i>IEEE Spectrum</i> (3 June 2025). <a href="https://spectrum.ieee.org/biological-computer-for-sale">Link</a>.</li>
+<li id="r10">Levy, W. B. &amp; Calvert, V. G. Communication consumes 35 times more energy than computation in the human cortex, but both costs are needed to predict synapse number. <i>PNAS</i> 118, e2008173118 (2021). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8106317">PMC8106317</a>.</li>
+<li id="r11">Attwell, D. &amp; Laughlin, S. B. An energy budget for signaling in the grey matter of the brain. <i>J. Cereb. Blood Flow Metab.</i> 21, 1133-1145 (2001). <a href="https://pubmed.ncbi.nlm.nih.gov/11598490/">PubMed</a>; value via <a href="https://bionumbers.hms.harvard.edu/bionumber.aspx?id=108671">BioNumbers 108671</a>.</li>
+<li id="r12">Balasubramanian, V. Brain power. <i>PNAS</i> 118, e2107022118 (2021). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8364152">PMC8364152</a>.</li>
+<li id="r13">Horowitz, M. Computing's energy problem (and what we can do about it). <i>ISSCC</i> (2014). <a href="https://www.Gwern.net/doc/cs/hardware/2014-horowitz-2.pdf">PDF</a>.</li>
+<li id="r14">NVIDIA. H100 Tensor Core GPU specifications. <a href="https://www.nvidia.com/en-us/data-center/h100/">Link</a>.</li>
+<li id="r15">Lennie, P. The cost of cortical computation. <i>Curr. Biol.</i> 13, 493-497 (2003). <a href="https://www2.bcs.rochester.edu/sites/plennie/pdfs/Lennie03a.pdf">PDF</a>.</li>
+</ol></div>
+
+<footer>Independent analysis by Simon Griffin (B.S. Molecular Engineering, B.A. Business Economics, University of Chicago, 2026). Not peer reviewed. Data courtesy of Kagan et al. and Cortical Labs under CC BY-NC-ND 4.0; no data are redistributed here. Corrections welcome via the repository's issues.</footer>
+</main>
+</body>
+</html>
